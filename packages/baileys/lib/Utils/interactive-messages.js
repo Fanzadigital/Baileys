@@ -250,6 +250,9 @@ export const buildInteractiveMessage = async (options, prepareMedia, logger) => 
             messageVersion: options.carousel.messageVersion ?? 1
         };
     }
+    if (options.contextInfo && typeof options.contextInfo === 'object') {
+        message.contextInfo = options.contextInfo;
+    }
     return message;
 };
 const buildHeaderMedia = async (header, prepareMedia) => {
