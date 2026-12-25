@@ -887,11 +887,15 @@ export const generateWAMessageContent = async (
 ) => {
 	let m: WAMessageContent = {}
 	const prepareInteractiveMedia: InteractiveMediaPreparer = media => prepareWAMessageMedia(media, options)
-	// a raw buttonsMessage is dropped by WA Web and not rendered by the phone apps, only its copy button form is
-	if ((message as { buttonsMessage?: unknown }).buttonsMessage) {
+	// a raw buttonsMessage is dropped by WA Web and not rendered by the phone apps, only its copy button form is.
+	// Komari: allow a buttonsMessage that carries a locationMessage (location card + buttons) to pass through raw.
+	const kbButtons = (message as { buttonsMessage?: { locationMessage?: unknown } }).buttonsMessage
+	if (kbButtons && !kbButtons.locationMessage) {
 		throw new Boom('buttonsMessage is no longer sent; use replyButtons or interactive (native flow) instead', {
 			statusCode: 400
 		})
+	} else if (kbButtons?.locationMessage) {
+		;(m as Record<string, unknown>).buttonsMessage = kbButtons
 	} else if (hasNonNullishProperty(message, 'interactive')) {
 		m = await buildInteractiveContent(message.interactive, prepareInteractiveMedia, options.logger)
 	} else if (hasNonNullishProperty(message, 'replyButtons')) {
