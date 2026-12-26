@@ -330,6 +330,10 @@ export const buildInteractiveMessage = async (
 		}
 	}
 
+	if (options.contextInfo && typeof options.contextInfo === 'object') {
+		message.contextInfo = options.contextInfo
+	}
+
 	return message
 }
 
