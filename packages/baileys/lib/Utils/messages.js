@@ -352,7 +352,7 @@ export const generateWAMessageContent = async (message, options) => {
     let m = {};
     const prepareInteractiveMedia = media => prepareWAMessageMedia(media, options);
     // a raw buttonsMessage is dropped by WA Web and not rendered by the phone apps, only its copy button form is.
-    // Komari: allow a buttonsMessage that carries a locationMessage (location card + buttons) to pass through raw.
+    // Fanza: allow a buttonsMessage that carries a locationMessage (location card + buttons) to pass through raw.
     const kbButtons = message.buttonsMessage;
     if (kbButtons && !kbButtons.locationMessage) {
         throw new Boom('buttonsMessage is no longer sent; use replyButtons or interactive (native flow) instead', {

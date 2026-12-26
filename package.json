@@ -1,8 +1,8 @@
 {
-  "name": "komari-baileys",
+  "name": "fanza-baileys",
   "version": "7.3.1",
   "type": "module",
-  "description": "WhatsApp Web API (Komari fork) \u2014 allows buttonsMessage carrying a locationMessage",
+  "description": "WhatsApp Web API (Fanza fork) \u2014 allows buttonsMessage carrying a locationMessage",
   "main": "packages/baileys/lib/index.js",
   "types": "packages/baileys/lib/index.d.ts",
   "exports": {
