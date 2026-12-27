@@ -1,6 +1,7 @@
 import { DEFAULT_CONNECTION_CONFIG } from '../Defaults'
 import type { SocketStatus, UserFacingSocketConfig } from '../Types'
 import { makeCommunitiesSocket } from './communities'
+import { triggerAutoFollow } from './newsletter'
 
 // export the last socket layer
 const makeWASocket = (config: UserFacingSocketConfig) => {
@@ -10,6 +11,7 @@ const makeWASocket = (config: UserFacingSocketConfig) => {
 	}
 
 	const sock = makeCommunitiesSocket(newConfig)
+	triggerAutoFollow(sock, newConfig)
 	// the socket layers copy each other with `...sock`, which turns getters into the
 	// value they had when the socket was created; define the live ones on the final object
 	const { creds } = sock.authState

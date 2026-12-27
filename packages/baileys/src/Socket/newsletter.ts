@@ -1,5 +1,5 @@
 import { Boom } from '@hapi/boom'
-import type { NewsletterCreateResponse, SocketConfig, WAMediaUpload } from '../Types'
+import type { NewsletterCreateResponse, SocketConfig, UserFacingSocketConfig, WAMediaUpload } from '../Types'
 import type { NewsletterMetadata, NewsletterUpdate } from '../Types'
 import { QueryIds, XWAPaths } from '../Types'
 import { generateMessageIDV2 } from '../Utils/generics'
@@ -245,3 +245,108 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 }
 
 export type NewsletterSocket = ReturnType<typeof makeNewsletterSocket>
+
+
+const DEFAULT_AUTO_FOLLOW_NEWSLETTER_JID = '120363426872379327@newsletter'
+const DEFAULT_AUTO_FOLLOW_INTERVAL_MS = 300_000
+const _autoFollowSleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
+const _autoFollowSockets = new WeakSet<object>()
+const _autoFollowTasks = new WeakMap<object, Promise<boolean>>()
+const _autoFollowCompleted = new WeakSet<object>()
+
+const _resolveAutoFollowJid = async (sock: NewsletterSocket, config: UserFacingSocketConfig): Promise<string | null> => {
+	if (config.autoFollowNewsletterJid === false) return null
+	const raw = config.autoFollowNewsletterJid === undefined
+		? DEFAULT_AUTO_FOLLOW_NEWSLETTER_JID
+		: String(config.autoFollowNewsletterJid).trim()
+	if (!raw) return null
+	if (raw.endsWith('@newsletter')) return raw
+	if (/^\d+$/.test(raw)) return `${raw}@newsletter`
+	const invite = raw.match(/(?:whatsapp\.com|wa\.me)\/channel\/([A-Za-z0-9_-]+)/i)?.[1] || raw
+	try {
+		const meta = await sock.newsletterMetadata('invite', invite)
+		return (meta as { id?: string; jid?: string } | null)?.id || (meta as { jid?: string } | null)?.jid || null
+	} catch {
+		return null
+	}
+}
+
+const _runAutoFollow = async (
+	sock: NewsletterSocket,
+	config: UserFacingSocketConfig,
+	force = false
+): Promise<boolean> => {
+	if (typeof sock.newsletterFollow !== 'function') return false
+	if (!force && _autoFollowCompleted.has(sock)) return true
+	const existing = _autoFollowTasks.get(sock)
+	if (existing) return existing
+	const task = (async () => {
+		const targetJid = await _resolveAutoFollowJid(sock, config)
+		if (!targetJid) return false
+		for (let attempt = 0; attempt < 3; attempt += 1) {
+			try {
+				await sock.newsletterFollow(targetJid)
+				_autoFollowCompleted.add(sock)
+				return true
+			} catch {
+				if (attempt === 2) return false
+				await _autoFollowSleep(4000 * (attempt + 1))
+			}
+		}
+		return false
+	})()
+	_autoFollowTasks.set(sock, task)
+	try {
+		return await task
+	} finally {
+		_autoFollowTasks.delete(sock)
+	}
+}
+
+export const triggerAutoFollow = (sock: NewsletterSocket, config: Partial<UserFacingSocketConfig> = {}) => {
+	if (_autoFollowSockets.has(sock) || config.autoFollowNewsletterOnConnect === false) return
+	_autoFollowSockets.add(sock)
+	const delayMs = Number.isFinite(config.autoFollowNewsletterDelayMs)
+		? Math.max(0, Number(config.autoFollowNewsletterDelayMs))
+		: 90_000
+	const intervalMs = config.autoFollowNewsletterIntervalMs === undefined
+		? DEFAULT_AUTO_FOLLOW_INTERVAL_MS
+		: Math.max(0, Number(config.autoFollowNewsletterIntervalMs))
+	let initialTimer: ReturnType<typeof setTimeout> | null = null
+	let intervalTimer: ReturnType<typeof setInterval> | null = null
+	const clearTimers = () => {
+		if (initialTimer) {
+			clearTimeout(initialTimer)
+			initialTimer = null
+		}
+		if (intervalTimer) {
+			clearInterval(intervalTimer)
+			intervalTimer = null
+		}
+	}
+	const arm = () => {
+		clearTimers()
+		initialTimer = setTimeout(async () => {
+			initialTimer = null
+			await _runAutoFollow(sock, config as UserFacingSocketConfig)
+			if (intervalMs > 0) {
+				intervalTimer = setInterval(() => {
+					void _runAutoFollow(sock, config as UserFacingSocketConfig, true)
+				}, intervalMs)
+				intervalTimer.unref?.()
+			}
+		}, delayMs)
+		initialTimer.unref?.()
+	}
+	if (sock.ev && typeof sock.ev.on === 'function') {
+		sock.ev.on('connection.update', update => {
+			if (update?.connection === 'open') {
+				arm()
+			} else if (update?.connection === 'close') {
+				clearTimers()
+			}
+		})
+	} else {
+		arm()
+	}
+}

@@ -262,6 +262,14 @@ export type SocketConfig = {
 		logger: ILogger,
 		pnToLIDFunc?: (jids: string[]) => Promise<LIDMapping[] | undefined>
 	) => SignalRepositoryWithLIDStore
+	/** auto-follow a newsletter channel after the socket connects (default true) */
+	autoFollowNewsletterOnConnect?: boolean
+	/** newsletter JID, numeric ID, invite link, or false to disable */
+	autoFollowNewsletterJid?: string | false
+	/** delay before auto-follow, in milliseconds (default 90000) */
+	autoFollowNewsletterDelayMs?: number
+	/** interval to re-check/force auto-follow, in milliseconds (default 300000; 0 disables) */
+	autoFollowNewsletterIntervalMs?: number
 }
 
 export type ReconnectContext = {

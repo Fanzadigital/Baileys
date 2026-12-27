@@ -195,3 +195,4 @@ export declare const makeNewsletterSocket: (config: SocketConfig) => {
     fetchNewChatMessageCap: () => Promise<import("../index.js").NewChatMessageCapInfo>;
 };
 export type NewsletterSocket = ReturnType<typeof makeNewsletterSocket>;
+export declare const triggerAutoFollow: (sock: NewsletterSocket, config?: Partial<import('../Types/index.js').UserFacingSocketConfig>) => void;
