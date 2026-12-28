@@ -2388,7 +2388,7 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
             }
             else {
                 const isDeleteMsg = 'delete' in content && !!content.delete;
-                const isEditMsg = 'edit' in content && !!content.edit;
+                const isEditMsg = ('edit' in content && !!content.edit) || ('editCaption' in content && !!content.editCaption);
                 if (options.groupStatus && !isJidGroup(jid)) {
                     throw new Boom('Group statuses can only be sent to a group', { statusCode: 400 });
                 }

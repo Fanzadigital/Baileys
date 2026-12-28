@@ -522,6 +522,21 @@ export const generateWAMessageContent = async (
 		m.listMessage = buildListMessage(message.list)
 	} else if (hasNonNullishProperty(message, 'nativeFlowResponse')) {
 		m.interactiveResponseMessage = buildNativeFlowResponse(message.nativeFlowResponse)
+	} else if (hasNonNullishProperty(message, 'editCaption')) {
+		const editCaption = message.editCaption!
+		const field = { image: 'imageMessage', video: 'videoMessage', document: 'documentMessage' }[
+			editCaption.mediaType
+		] as keyof proto.IMessage | undefined
+		if (!editCaption.key?.id) {
+			throw new Boom('editCaption needs the key of the message to edit', { statusCode: 400 })
+		}
+		if (!editCaption.caption?.trim()) {
+			throw new Boom('editCaption needs a caption; WhatsApp ignores an edit without one', { statusCode: 400 })
+		}
+		if (!field) {
+			throw new Boom(`editCaption can't edit the caption of "${editCaption.mediaType}"`, { statusCode: 400 })
+		}
+		m = { [field]: { caption: editCaption.caption } } as proto.IMessage
 	} else if (hasNonNullishProperty(message, 'text')) {
 		const extContent = { text: message.text } as WATextMessage
 
@@ -845,10 +860,10 @@ export const generateWAMessageContent = async (
 		}
 	}
 
-	if (hasOptionalProperty(message, 'edit')) {
+	if (hasOptionalProperty(message, 'edit') || hasNonNullishProperty(message, 'editCaption')) {
 		m = {
 			protocolMessage: {
-				key: message.edit,
+				key: message.edit ?? message.editCaption!.key,
 				editedMessage: m,
 				timestampMs: Date.now(),
 				type: WAProto.Message.ProtocolMessage.Type.MESSAGE_EDIT
