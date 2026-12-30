@@ -232,6 +232,29 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 			return response.admin_count
 		},
 
+		newsletterAdminCapabilities: async (jid: string): Promise<string[]> => {
+			const response = await executeWMexQuery<{ capabilities?: string[] }>(
+				{ newsletter_id: jid },
+				QueryIds.ADMIN_CAPABILITIES,
+				XWAPaths.xwa2_newsletter_admin_capabilities
+			)
+			return response?.capabilities ?? []
+		},
+
+		newsletterCanPostStatus: async (jid: string): Promise<{ canPost: boolean; canPostMusic: boolean; capabilities: string[] }> => {
+			const capabilities = await executeWMexQuery<{ capabilities?: string[] }>(
+				{ newsletter_id: jid },
+				QueryIds.ADMIN_CAPABILITIES,
+				XWAPaths.xwa2_newsletter_admin_capabilities
+			)
+			const list = capabilities?.capabilities ?? []
+			return {
+				canPost: list.includes('CHANNEL_STATUS_PRODUCER'),
+				canPostMusic: list.includes('CHANNEL_STATUS_MUSIC'),
+				capabilities: list
+			}
+		},
+
 		newsletterChangeOwner: async (jid: string, newOwnerJid: string) => {
 			await executeWMexQuery(
 				{ newsletter_id: jid, user_id: newOwnerJid },

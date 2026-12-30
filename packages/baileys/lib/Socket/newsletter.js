@@ -185,6 +185,19 @@ export const makeNewsletterSocket = (config) => {
             const response = await executeWMexQuery({ newsletter_id: jid }, QueryIds.ADMIN_COUNT, XWAPaths.xwa2_newsletter_admin_count);
             return response.admin_count;
         },
+        newsletterAdminCapabilities: async (jid) => {
+            const response = await executeWMexQuery({ newsletter_id: jid }, QueryIds.ADMIN_CAPABILITIES, XWAPaths.xwa2_newsletter_admin_capabilities);
+            return response?.capabilities ?? [];
+        },
+        newsletterCanPostStatus: async (jid) => {
+            const capabilities = await executeWMexQuery({ newsletter_id: jid }, QueryIds.ADMIN_CAPABILITIES, XWAPaths.xwa2_newsletter_admin_capabilities);
+            const list = capabilities?.capabilities ?? [];
+            return {
+                canPost: list.includes('CHANNEL_STATUS_PRODUCER'),
+                canPostMusic: list.includes('CHANNEL_STATUS_MUSIC'),
+                capabilities: list
+            };
+        },
         newsletterChangeOwner: async (jid, newOwnerJid) => {
             await executeWMexQuery({ newsletter_id: jid, user_id: newOwnerJid }, QueryIds.CHANGE_OWNER, XWAPaths.xwa2_newsletter_change_owner);
         },

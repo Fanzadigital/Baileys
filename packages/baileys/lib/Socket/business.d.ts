@@ -97,6 +97,12 @@ export declare const makeBusinessSocket: (config: SocketConfig) => {
     newsletterChangeOwner: (jid: string, newOwnerJid: string) => Promise<void>;
     newsletterDemote: (jid: string, userJid: string) => Promise<void>;
     newsletterDelete: (jid: string) => Promise<void>;
+    newsletterAdminCapabilities: (jid: string) => Promise<string[]>;
+    newsletterCanPostStatus: (jid: string) => Promise<{
+        canPost: boolean;
+        canPostMusic: boolean;
+        capabilities: string[];
+    }>;
     sendNewsletterStatus: (jid: string, content: any, options?: any) => Promise<import("../index.js").WAMessage>;
     sendNewsletterStatusReaction: (jid: string, parentServerId: string | number, reaction?: string, options?: any) => Promise<any>;
     revokeNewsletterStatus: (jid: string, statusId: string, options?: any) => Promise<any>;
