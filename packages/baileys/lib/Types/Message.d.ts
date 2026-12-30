@@ -115,6 +115,11 @@ type ViewOnce = {
 };
 type Editable = {
     edit?: WAMessageKey;
+    editCaption?: {
+        key: WAMessageKey;
+        mediaType: 'image' | 'video' | 'document';
+        caption: string;
+    };
 };
 type WithDimensions = {
     width?: number;
@@ -392,6 +397,12 @@ export type AnyMessageContent = AnyRegularMessageContent | ({
     disappearingMessagesInChat: boolean | number;
 } | {
     limitSharing: boolean;
+} | {
+    editCaption: {
+        key: WAMessageKey;
+        mediaType: 'image' | 'video' | 'document';
+        caption: string;
+    };
 };
 export type GroupMetadataParticipants = Pick<GroupMetadata, 'participants'>;
 type MinimalRelayOptions = {
