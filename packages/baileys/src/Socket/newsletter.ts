@@ -7,6 +7,12 @@ import { generateProfilePicture } from '../Utils/messages-media'
 import { getBinaryNodeChild } from '../WABinary'
 import { makeGroupsSocket } from './groups'
 import { executeWMexQuery as genericExecuteWMexQuery } from './mex'
+import {
+	getNewsletterStatuses,
+	revokeNewsletterStatus,
+	sendNewsletterStatus,
+	sendNewsletterStatusReaction
+} from '../Utils/newsletter-status'
 
 const parseNewsletterCreateResponse = (response: NewsletterCreateResponse | null): NewsletterMetadata => {
 	if (!response?.id) {
@@ -240,7 +246,18 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 
 		newsletterDelete: async (jid: string) => {
 			await executeWMexQuery({ newsletter_id: jid }, QueryIds.DELETE, XWAPaths.xwa2_newsletter_delete_v2)
-		}
+		},
+
+		sendNewsletterStatus: (jid: string, content: any, options = {}) =>
+			sendNewsletterStatus(sock, config, jid, content, options),
+
+		sendNewsletterStatusReaction: (jid: string, parentServerId: string | number, reaction?: string, options = {}) =>
+			sendNewsletterStatusReaction(sock, config, jid, parentServerId, reaction, options),
+
+		revokeNewsletterStatus: (jid: string, statusId: string, options = {}) =>
+			revokeNewsletterStatus(sock, jid, statusId, options),
+
+		getNewsletterStatuses: (jid: string, options = {}) => getNewsletterStatuses(sock, jid, options)
 	}
 }
 

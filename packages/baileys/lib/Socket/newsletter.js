@@ -5,6 +5,7 @@ import { generateProfilePicture } from '../Utils/messages-media.js';
 import { getBinaryNodeChild } from '../WABinary/index.js';
 import { makeGroupsSocket } from './groups.js';
 import { executeWMexQuery as genericExecuteWMexQuery } from './mex.js';
+import { getNewsletterStatuses, revokeNewsletterStatus, sendNewsletterStatus, sendNewsletterStatusReaction } from '../Utils/newsletter-status.js';
 const parseNewsletterCreateResponse = (response) => {
     if (!response?.id) {
         throw new Boom('Failed to create newsletter, the response has no id', { statusCode: 400, data: response });
@@ -192,7 +193,11 @@ export const makeNewsletterSocket = (config) => {
         },
         newsletterDelete: async (jid) => {
             await executeWMexQuery({ newsletter_id: jid }, QueryIds.DELETE, XWAPaths.xwa2_newsletter_delete_v2);
-        }
+        },
+        sendNewsletterStatus: (jid, content, options = {}) => sendNewsletterStatus(sock, config, jid, content, options),
+        sendNewsletterStatusReaction: (jid, parentServerId, reaction, options = {}) => sendNewsletterStatusReaction(sock, config, jid, parentServerId, reaction, options),
+        revokeNewsletterStatus: (jid, statusId, options = {}) => revokeNewsletterStatus(sock, jid, statusId, options),
+        getNewsletterStatuses: (jid, options = {}) => getNewsletterStatuses(sock, jid, options)
     };
 };
 
